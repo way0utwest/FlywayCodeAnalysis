@@ -25,11 +25,16 @@ def _msg(what: str, feature: str = "") -> str:
     return f"{what} requires SQL Server 2025 (17.x); it fails on SQL Server 2022 and earlier. {feature}".strip()
 
 
-def blanked_text(segment):
+_STRING_TYPES = ("quoted_literal", "single_quote", "double_quote", "literal")
+
+
+def blanked_text(segment, keep_strings=False):
     """Return (text, spans) for ``segment``.
 
     Comments, string literals and quoted identifiers are replaced by spaces of
     the same length (newlines kept) so offsets and line numbers still line up.
+    With ``keep_strings`` string literals are kept (comments are still blanked),
+    for features that are written inside a string, such as Query Store hints.
     ``spans`` is a list of (start, end, raw_segment).
     """
     pieces, spans, pos = [], [], 0
@@ -40,6 +45,8 @@ def blanked_text(segment):
         keep = not seg.is_type(*_SKIP)
         # tsql types a bare number or '' as "literal" too; only blank quoted ones.
         if seg.is_type("literal") and not raw.lstrip("N")[:1] in ("'", '"'):
+            keep = True
+        if keep_strings and seg.is_type(*_STRING_TYPES):
             keep = True
         text = raw if keep else re.sub(r"\S", " ", raw)
         pieces.append(text)
@@ -64,6 +71,7 @@ class RawPatternMixin:
     is_fix_compatible = False
 
     PATTERN = None
+    KEEP_STRINGS = False  # True: match inside string literals too
     WHAT: str = ""
     FEATURE: str = ""
 
@@ -77,7 +85,7 @@ class RawPatternMixin:
         return self.WHAT
 
     def _eval(self, context: RuleContext) -> Optional[List[LintResult]]:
-        text, spans = blanked_text(context.segment)
+        text, spans = blanked_text(context.segment, self.KEEP_STRINGS)
         results = []
         for m in self._pattern().finditer(text):
             if not self._accept(text, m):
