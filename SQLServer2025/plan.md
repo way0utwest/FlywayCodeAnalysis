@@ -8,7 +8,7 @@ Source: https://learn.microsoft.com/en-us/sql/sql-server/what-s-new-in-sql-serve
 
 ## Status
 
-Built so far: plugin scaffold, shared helpers, and families 100 to 400 plus 501 to 506 (see Done). The rest of the 600 family (601, 603, 605 to 609), 700 and 800 are still planned.
+Built so far: plugin scaffold, shared helpers, and families 100 to 400 plus 501 to 506 (see Done). The 600 family is done except 609 (see below). 700 and 800 are still planned.
 
 ### Layout
 - `pyproject.toml`: pip-installable plugin (`pip install -e .` from this folder; SQLFluff finds it through the `sqlfluff` entry point). Flyway's SQLFluff must have it installed.
@@ -33,6 +33,8 @@ The spike showed which syntax parses, but building the rules showed a bigger pro
 | SS25_401 fuzzy matching functions | Done, tested |
 | SS25_501 PRODUCT, 502 CURRENT_DATE, 503 UNISTR, 504 BASE64_*, 505 `\|\|`, 506 two-argument SUBSTRING | Done, tested |
 | SS25_602 scoped configuration options, 604 `WITH OBJECT_ID` on CREATE LOGIN/USER | Done, tested. Docs checked: `FULLTEXT_INDEX_VERSION`, `OPTIMIZED_SP_EXECUTESQL`, `OPTIONAL_PARAMETER_OPTIMIZATION` and `OBJECT_ID` are stated as 2025 (17.x) in the Applies-to lines. `PREVIEW_FEATURES` and the two `READABLE_SECONDARY_*` options came from a summarised part of the page and are not confirmed verbatim. The CREATE LOGIN page also says "`WITH OBJECT_ID` is not supported for SQL Server" in its Azure SQL Database note, which conflicts with its own 2025 Applies-to line; the rule follows the Applies-to line, so confirm on a real 2025 instance. Azure-only options (`ALLOW_STALE_VECTOR_INDEX`, `ALLOW_BUILTIN_TVF_IN_ALL_COMPAT_LEVELS`, `TIME_ZONE`) are not flagged. |
+| SS25_601 ABORT_QUERY_EXECUTION hint, 603 availability group `REMOVE IP` / routing URL `= NONE`, 605 ZSTD backup compression, 606 ordered nonclustered columnstore, 607 change event streaming, 608 `MAX_DURATION` on event sessions | Done, tested. Syntax checked against the docs. Notes: (601) the hint is written inside a string (`@query_hints = N'OPTION (USE HINT (''ABORT_QUERY_EXECUTION''))'`), so this rule matches inside string literals (new `KEEP_STRINGS` option) but still ignores comments; the hint also exists on Azure SQL. (603) `READ_ONLY_ROUTING_LIST = NONE` is not new and is not flagged; the REMOVE IP and `= NONE` statement forms in the fixtures are derived from the grammar, not from page examples. (605) The `ALGORITHM` and `LEVEL` options exist in 2022, only ZSTD is new; also flags `sp_configure 'backup compression algorithm', 3` (ZSTD default). (606) ORDER on a clustered columnstore index is 2022 and is not flagged. (607) Covers the `sp_*_change_event_stream*` procedures, the older `*_event_stream_group` names, and `dm_change_event_stream_*`; the docs say the new names need 2025 CU8, so the older names are flagged too. (608) The `MAX_DURATION` fixtures are derived from the grammar, not from a page example. |
+| SS25_609 BACKUP TO URL immutable blob | Skipped: there is no T-SQL syntax to detect. Immutability is configured on the Azure container, and the backup statement is the ordinary `BACKUP ... TO URL`. |
 | SS25_204 `.modify(` on json, SS25_507 bigint DATEADD | Skipped: not reliably detectable without type information |
 
 Tested with fixtures that put unparsable statements in the middle of a file, so the rules after them still fire. Known gaps: SQL inside `EXEC('...')` or `sp_executesql` strings is blanked, so it is not checked; a column or alias named like a new function and followed by `(` would be a false positive.
