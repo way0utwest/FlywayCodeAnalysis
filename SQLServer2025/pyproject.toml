@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sqlfluff-plugin-sqlserver2025"
+version = "0.1.0"
+description = "SQLFluff rules that flag T-SQL features new in SQL Server 2025 (17.x)"
+requires-python = ">=3.9"
+dependencies = ["sqlfluff>=3.0"]
+
+[project.entry-points.sqlfluff]
+sqlfluff_sqlserver2025 = "sqlfluff_sqlserver2025"
+
+[tool.setuptools]
+packages = ["sqlfluff_sqlserver2025"]

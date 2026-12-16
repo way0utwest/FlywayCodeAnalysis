@@ -1,0 +1,4 @@
+# Runs only the SQL Server 2025 compatibility rules.
+[sqlfluff]
+dialect = tsql
+rules = SS25
