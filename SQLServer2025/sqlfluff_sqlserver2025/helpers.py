@@ -111,7 +111,7 @@ class NewFunctionMixin(RawPatternMixin):
         if self._compiled is None:
             names = "|".join(sorted(self.FUNCTIONS))
             self._compiled = re.compile(
-                r"(?<![\w@#$.\]])(?:\[?sys\]?\s*\.\s*)?\[?(?P<fn>" + names + r")\]?\s*\(",
+                r"(?<![\w@#$.\]\[])(?:\[?sys\]?\s*\.\s*)?\[?(?P<fn>" + names + r")\]?\s*\(",
                 re.IGNORECASE,
             )
         return self._compiled
