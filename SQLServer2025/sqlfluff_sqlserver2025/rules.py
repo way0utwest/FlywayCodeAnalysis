@@ -295,6 +295,19 @@ NEW_RULES = [
           "Stop the session yourself on SQL Server 2022 or earlier.",
           PATTERN=_rx(r"\b(?:CREATE|ALTER)\s+EVENT\s+SESSION\b(?:(?!\bCREATE\b|\bALTER\b|\bGO\b|;)[\s\S])*?\bMAX_DURATION\s*="),
           WHAT="Extended event session MAX_DURATION"),
+    # 700: collations
+    _make(701, "ss25.gb18030_2022_collations", RawPatternMixin,
+          "Chinese ``_160`` collations (GB18030-2022) are new in SQL Server 2025.",
+          "CREATE TABLE dbo.t (n nvarchar(10) COLLATE Chinese_Simplified_Pinyin_160_CI_AS_SC_UTF8);",
+          "Use a version 100 Chinese collation (for example Chinese_PRC_100_CI_AS_SC) on SQL Server 2022 or earlier.",
+          PATTERN=_rx(r"\bCOLLATE\s*=?\s*\w+_160_\w+"), WHAT="GB18030-2022 (_160) collation"),
+    # 800: deprecated in 2025 (still deploy on older versions, so policy choice)
+    _make(801, "ss25.lightweight_pooling", RawPatternMixin,
+          "``lightweight pooling`` (fiber mode) is deprecated in SQL Server 2025.",
+          "EXEC sp_configure 'lightweight pooling', 1;",
+          "Leave lightweight pooling at its default of 0.",
+          KEEP_STRINGS=True, PATTERN=_rx(r"\bsp_configure\s+N?'lightweight\s+pooling'"),
+          WHAT="lightweight pooling (deprecated)"),
 ]
 
 RULES = [
