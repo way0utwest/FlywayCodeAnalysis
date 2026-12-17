@@ -73,6 +73,20 @@ Not fully confirmed (the rules still follow the What's New page, but check on a 
 - SS22_405: `CREATE LOGIN ... FROM EXTERNAL PROVIDER` is "available for Arc-enabled SQL Server 2022"; `CREATE USER ... FROM EXTERNAL PROVIDER` also works on Azure SQL.
 - SS22_501, 503: `BACKUP_OPTIONS`/`RESTORE_OPTIONS` and `LEVEL =` were left out (inconsistent or unconfirmed wording).
 
+## Verified on a live SQL Server 2019
+
+`tests/verify_on_2019.ps1` compiled every fixture line (`SET NOEXEC ON`, nothing executed) on SQL Server 2019 CU32 (15.0.4445.1, Linux, Developer):
+
+| Result | Lines |
+|---|---|
+| Fail lines rejected by 2019 | 59 |
+| Fail lines that compile cleanly (runtime-only errors) | 14 |
+| Pass lines accepted by 2019 | 59 |
+| Pass lines rejected by 2019 (false positives) | 0 |
+| Skipped, `-- platform: windows` | 2 (`CREATE EXTERNAL FILE FORMAT`, SS22_502) |
+
+No pass-fixture line is 2022-only, so none of the near-misses is a false positive. The 14 lines that compile cleanly are checked only when the statement runs (deferred name resolution, option names, string locations): the Query Store hints, ledger and change feed procedures and views, `GENERATE_SERIES`, `sys.LEFT_SHIFT`, the `##MS_` roles, S3 and ABS locations, the S3 credential, `sp_configure 'backup compression algorithm'`, and probably the `CREATE AVAILABILITY GROUP ... CONTAINED` line (with valid replica options the option name is no longer rejected at compile). The script now probes the server catalog for the ones it can (system procedures, views and DMVs, `##MS_` roles, `sp_configure` options): 8 of the 14 should be reported as CONFIRMED on the next run. The other 6 have nothing to probe and need a real run or the docs.
+
 ## Platform split (Windows vs Linux)
 
 `tests/verify_on_2019.ps1` compiles every fixture line on a live SQL Server 2019 with `SET NOEXEC ON` (nothing runs). It detects the host platform from `sys.dm_os_host_info`. A fixture line ending in `-- platform: windows` is skipped on a Linux server and reported as SKIPPED. The marker is a comment, so the SQLFluff rules ignore it. Rules are the same on both platforms; only verification differs.
