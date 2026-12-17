@@ -1,4 +1,4 @@
 # Runs only the SQL Server 2022 compatibility rules.
 [sqlfluff]
 dialect = tsql
-rules = SS22
+rules = ss22

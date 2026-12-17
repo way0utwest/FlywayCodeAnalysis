@@ -1,9 +1,14 @@
-"""SS25 rule definitions. See plan.md for the catalogue."""
+"""SS25 rule definitions. See plan.md for the catalogue.
+
+Class names are ``Rule_SSNEW_0101`` (SQLFluff derives the code from the name and the
+plugin part cannot contain digits); the ``code`` is overridden at the bottom of this
+file to ``SS2025_101``. ``SS25_101`` is kept as an alias.
+"""
 from sqlfluff.core.rules import BaseRule
 
 import re
 
-from sqlfluff_sqlserver2025.helpers import (
+from .helpers import (
     NewDataTypeMixin,
     NewFunctionMixin,
     RawPatternMixin,
@@ -319,3 +324,10 @@ RULES = [
     Rule_SSNEW_0106,
     Rule_SSNEW_0107,
 ] + NEW_RULES
+
+
+# SQLFluff builds the rule code from the class name, and the plugin part of the name
+# cannot contain digits. Override the reported code so violations read SS2025_nnn.
+# (The SS25_nnn aliases still work.)
+for _rule in RULES:
+    _rule.code = "SS2025_" + _rule.code.split("_")[1].lstrip("0")

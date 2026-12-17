@@ -12,13 +12,13 @@ Built so far: plugin scaffold, shared helpers, and families 100 to 800 (see Done
 
 ### Layout
 - `pyproject.toml`: pip-installable plugin (`pip install -e .` from this folder; SQLFluff finds it through the `sqlfluff` entry point). Flyway's SQLFluff must have it installed.
-- `.sqlfluff`: dialect `tsql`, `rules = SS25`, so only these rules run.
+- `.sqlfluff`: dialect `tsql`, `rules = ss25`, so only these rules run.
 - `sqlfluff_sqlserver2025/helpers.py`: three mixins. `RawPatternMixin` matches a regex on the file text. `NewFunctionMixin` builds on it to flag calls to a named set of functions (unqualified or `sys.` only; `dbo.REGEXP_LIKE` is ignored; case-insensitive; `[brackets]` ignored; a `CREATE FUNCTION NAME(` definition is ignored). `NewDataTypeMixin` checks parsed `data_type` nodes and also scans unparsable regions with a few text patterns.
 - `sqlfluff_sqlserver2025/rules.py`: the regex rules are explicit classes; the later families use a `_make()` factory (one call per rule with the docstring text, base mixin and attributes).
 - `tests/run_tests.py` and `tests/fixtures/{pass,fail}/*.sql`: each fixture's first line is `-- expect: SS25_101:2, ...` (code:line) or `-- expect: none`. Run `python tests/run_tests.py`.
 
 ### Naming (SQLFluff constraint)
-SQLFluff forces plugin rule classes to be `Rule_<LettersOnly>_<4 chars>`, so a class cannot be called `Rule_SS25_101`. Classes are `Rule_SSNEW_0101`, and the real rule code SQLFluff reports is **`SSNEW_0101`** (family digit plus two-digit index). `SS25_101` is registered as an alias, and `ss25` is the group. The catalogue below keeps the `SS25_nnn` names; map `SS25_101` to `SSNEW_0101`. Select with `rules = SS25` (group) in `.sqlfluff`. Helper base classes must be mixins, because SQLFluff enforces the naming on every `BaseRule` subclass.
+SQLFluff forces plugin rule classes to be `Rule_<LettersOnly>_<4 chars>` and derives the rule code from the class name, so a class cannot be called `Rule_SS2025_0101` (it would parse as code `SS20`). Classes stay `Rule_SSNEW_0101`, and `rules.py` overrides each class's `code` at the bottom of the file, so the **reported code is `SS2025_101`** (family digit plus two-digit index). Tested on SQLFluff 4.5.0. `SS25_101` is kept as an alias and `ss25` is the group. The catalogue below uses the short `SS25_nnn` names; the reported code is the same number with `SS2025_`. Select with `rules = ss25` (group). Use the lower-case group name: SQLFluff matches with `fnmatch`, which is case-sensitive on Linux. Helper base classes must be mixins, because SQLFluff enforces the naming on every `BaseRule` subclass.
 
 ### Design change from the spike: text matching, not parse-based
 The spike showed which syntax parses, but building the rules showed a bigger problem. After a statement the dialect cannot parse (for example `CREATE JSON INDEX` or `||`), SQLFluff leaves the **rest of the batch unparsed**, and it also drops any violation anchored inside an unparsable region unless the crawler sets `works_on_unparsable=True`. A parse-based rule would silently miss everything after the first unparsable 2025 statement in a file. So all function and statement rules match on the file text with comments, string literals and quoted identifiers blanked, and run on unparsable regions. Only the data-type rules still use the parse tree, with a text fallback inside unparsable regions. Cost: no scoping by parse context, so a bare column or alias named like a new function followed by `(` would be flagged.
@@ -183,7 +183,7 @@ Things in the release that are not T-SQL and cannot be detected from scripts: ed
 2. Shared helper and test harness (SS25_1xx regex family first, as it is the simplest and clearest).
 3. 200, 300, 400, 500 families.
 4. 600 and 700 families, after reading the unread docs pages (list in the caveats).
-5. Wire into Flyway code analysis config, and document how to enable and set severity.
+5. Wire into Flyway code analysis config, and document how to enable and set severity. Built: see `FlywayRules/README.md` (wrapper package, build script and a path-loading test). Still to do: a real `flyway check -code` run against Flyway's bundled SQLFluff.
 
 ## Open questions for the owner
 
