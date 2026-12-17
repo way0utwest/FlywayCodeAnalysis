@@ -112,7 +112,7 @@ try {
     Invoke-Batch $master "CREATE DATABASE [$scratch];"
     $created = $true
     $conn = Open-Conn $scratch
-    Invoke-Batch $conn 'CREATE TABLE dbo.t (a int, b int, d date, x float, j nvarchar(max), s nvarchar(100));'
+    Invoke-Batch $conn 'CREATE TABLE dbo.t (a int not null, b int, d date, x float, j nvarchar(max), s nvarchar(100));'
     Invoke-Batch $conn 'SET NOEXEC ON;'   # from here on: compile only, never execute
 
     $root = Join-Path $PSScriptRoot 'fixtures'
