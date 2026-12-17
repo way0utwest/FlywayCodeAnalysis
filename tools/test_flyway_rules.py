@@ -2,9 +2,9 @@
 
 Usage: python tools/build_flyway_rules.py && python tools/test_flyway_rules.py
 
-Needs sqlfluff but NOT the two packs installed (uninstall them, or use a clean venv,
+Needs sqlfluff but NOT the three packs installed (uninstall them, or use a clean venv,
 or the packs would be loaded twice). Loads FlywayRules under an arbitrary module name,
-registers it as a SQLFluff plugin, then lints every fixture from both packs with both
+registers it as a SQLFluff plugin, then lints every fixture from all three packs with all
 rule sets enabled and compares each pack's own codes with its '-- expect:' line.
 """
 import importlib.util
@@ -26,9 +26,9 @@ sys.modules["customer_rules"] = module
 spec.loader.exec_module(module)
 get_plugin_manager().register(module, name="customer_rules")
 
-linter = Linter(config=FluffConfig(overrides={"dialect": "tsql", "rules": "SS2022*,SS2025*"}))
+linter = Linter(config=FluffConfig(overrides={"dialect": "tsql", "rules": "SS2019*,SS2022*,SS2025*"}))
 failed = 0
-for prefix, pack in (("SS2022_", "SQLServer2022"), ("SS2025_", "SQLServer2025")):
+for prefix, pack in (("SS2019_", "SQLServer2019"), ("SS2022_", "SQLServer2022"), ("SS2025_", "SQLServer2025")):
     for path in sorted((root / pack / "tests" / "fixtures").glob("*/*.sql")):
         text = path.read_text(encoding="utf-8")
         m = re.match(r"-- expect: (.*)", text)

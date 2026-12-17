@@ -17,6 +17,12 @@
   configuration names, EXEC of a missing procedure). Check those by hand.
   A pass line that fails to compile is a FALSE POSITIVE and sets exit code 1.
 
+  Catalog probes: for a fail line that compiles cleanly, the script looks for a system
+  procedure, view, DMV/fn_ function, ##MS_ server role or sp_configure option named in
+  the line and asks the server's catalog whether it exists. If it does not, the line is
+  reported as CONFIRMED (the feature is missing on this server). Lines with nothing to
+  probe (option names, string locations, built-in functions) stay NOT REJECTED.
+
   Test split by platform: a fixture line ending in "-- platform: windows" can only be
   verified on a Windows server (for example CREATE EXTERNAL FILE FORMAT does not
   parse on SQL Server 2019 for Linux). On a Linux server those lines are SKIPPED.
@@ -67,6 +73,38 @@ function Invoke-Batch($conn, [string]$sql) {
     $cmd.CommandText = $sql
     $cmd.CommandTimeout = 60
     [void]$cmd.ExecuteNonQuery()
+}
+
+# A fail line can compile cleanly because the server only checks names at run time
+# (deferred name resolution, EXEC of a missing proc). For those, find a named object the
+# line depends on and ask the server's catalog whether it exists.
+function Get-CatalogProbe([string]$sql) {
+    if ($sql -match "sp_configure\s+N?'([^']+)'") {
+        return @{ Type = 'config'; Name = $Matches[1] }
+    }
+    if ($sql -match '(##MS_\w+##)') {
+        return @{ Type = 'principal'; Name = $Matches[1] }
+    }
+    if ($sql -match '\bsys\.(\w+)(\s*\()?') {
+        $name = $Matches[1]
+        $isCall = [bool]$Matches[2]
+        # sys.NAME( that is not an fn_ / dm_ function is a built-in (e.g. LEFT_SHIFT), not a catalog object.
+        if (-not ($isCall -and $name -notmatch '^(dm_|fn_)')) {
+            return @{ Type = 'object'; Name = "sys.$name" }
+        }
+    }
+    return $null
+}
+
+function Test-CatalogMissing($conn, $probe) {
+    $cmd = $conn.CreateCommand()
+    switch ($probe.Type) {
+        'config'    { $cmd.CommandText = 'SELECT COUNT(*) FROM sys.configurations WHERE name = @n' }
+        'principal' { $cmd.CommandText = 'SELECT COUNT(*) FROM sys.server_principals WHERE name = @n' }
+        'object'    { $cmd.CommandText = 'SELECT CASE WHEN OBJECT_ID(@n) IS NULL THEN 0 ELSE 1 END' }
+    }
+    [void]$cmd.Parameters.AddWithValue('@n', $probe.Name)
+    return ([int]$cmd.ExecuteScalar() -eq 0)
 }
 
 function Get-SqlError($errorRecord) {
@@ -134,8 +172,17 @@ try {
                 if ($sql -match '@s\b') { $sql = "DECLARE @s nvarchar(100);`n$sql" }
                 $err = $null
                 try { Invoke-Batch $conn $sql } catch { $err = Get-SqlError $_ }
+                $probe = $null
+                $missing = $false
+                if ($kind -eq 'fail' -and -not $err) {
+                    $probe = Get-CatalogProbe $t
+                    if ($probe) {
+                        try { $missing = Test-CatalogMissing $master $probe } catch { $probe = $null }
+                    }
+                }
                 $results += [pscustomobject]@{
                     Where = "$kind/$($f.Name):$n"; Kind = $kind; Error = $err; Sql = $t
+                    Probe = $probe; Missing = $missing
                 }
             }
         }
@@ -150,7 +197,7 @@ finally {
     $master.Dispose()
 }
 
-$counts = @{ Rejected = 0; Accepted = 0; Skipped = 0; NotRejected = @(); FalsePositive = @() }
+$counts = @{ Rejected = 0; Accepted = 0; Skipped = 0; Confirmed = 0; NotRejected = @(); FalsePositive = @() }
 Write-Host "`n== Results =="
 foreach ($r in $results) {
     if ($r.Skipped) {
@@ -159,6 +206,9 @@ foreach ($r in $results) {
     } elseif ($r.Kind -eq 'fail' -and $r.Error) {
         $counts.Rejected++
         Write-Host ("REJECTED   {0}  {1}" -f $r.Where, $r.Error) -ForegroundColor Green
+    } elseif ($r.Kind -eq 'fail' -and $r.Missing) {
+        $counts.Confirmed++
+        Write-Host ("CONFIRMED  {0}  not on this server: {1}" -f $r.Where, $r.Probe.Name) -ForegroundColor Green
     } elseif ($r.Kind -eq 'pass' -and -not $r.Error) {
         $counts.Accepted++
         Write-Host ("ACCEPTED   {0}" -f $r.Where) -ForegroundColor Green
@@ -173,6 +223,7 @@ foreach ($r in $results) {
 
 Write-Host "`n== Summary =="
 Write-Host "Fail lines rejected by 2019 : $($counts.Rejected)"
+Write-Host "Fail lines CONFIRMED by probe: $($counts.Confirmed)  (object, role or option missing on this server)"
 Write-Host "Fail lines NOT rejected     : $($counts.NotRejected.Count)  (check by hand, may be runtime-only errors)"
 Write-Host "Pass lines accepted by 2019 : $($counts.Accepted)"
 Write-Host "Pass lines FALSE POSITIVE   : $($counts.FalsePositive.Count)"

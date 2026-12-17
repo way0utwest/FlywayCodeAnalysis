@@ -1,0 +1,4 @@
+# Runs only the SQL Server 2019 compatibility rules.
+[sqlfluff]
+dialect = tsql
+rules = ss19
