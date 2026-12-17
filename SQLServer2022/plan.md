@@ -73,6 +73,18 @@ Not fully confirmed (the rules still follow the What's New page, but check on a 
 - SS22_405: `CREATE LOGIN ... FROM EXTERNAL PROVIDER` is "available for Arc-enabled SQL Server 2022"; `CREATE USER ... FROM EXTERNAL PROVIDER` also works on Azure SQL.
 - SS22_501, 503: `BACKUP_OPTIONS`/`RESTORE_OPTIONS` and `LEVEL =` were left out (inconsistent or unconfirmed wording).
 
+## Platform split (Windows vs Linux)
+
+`tests/verify_on_2019.ps1` compiles every fixture line on a live SQL Server 2019 with `SET NOEXEC ON` (nothing runs). It detects the host platform from `sys.dm_os_host_info`. A fixture line ending in `-- platform: windows` is skipped on a Linux server and reported as SKIPPED. The marker is a comment, so the SQLFluff rules ignore it. Rules are the same on both platforms; only verification differs.
+
+Marked so far (found on SQL Server 2019 CU32 for Linux, where `CREATE EXTERNAL FILE FORMAT` fails with Msg 102 because PolyBase is not available):
+
+| Rule | Fixture lines | Status |
+|---|---|---|
+| SS22_502 (`FORMAT_TYPE = DELTA`) | `fail/security_storage.sql:20`, `pass/security_storage.sql:17` | Not verified on Linux. Verify on a Windows 2019 instance with PolyBase installed. |
+
+Other rules have not been checked for Linux support beyond this run. Add the marker to a fixture line when a Linux run shows it cannot be verified there.
+
 ## Left out on purpose
 
 - `ALTER TABLE ... RESUME | PAUSE | ABORT`: does not exist; the docs use `ALTER INDEX ALL ON <table> ...`, which exists in 2019.

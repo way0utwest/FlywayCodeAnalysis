@@ -14,7 +14,7 @@ BACKUP CERTIFICATE c TO FILE = 'c.cer';
 BACKUP MASTER KEY TO FILE = 'mk.key' ENCRYPTION BY PASSWORD = 'x';
 BACKUP DATABASE d TO URL = 'https://a.blob.core.windows.net/c/d.bak';
 CREATE EXTERNAL DATA SOURCE x WITH (LOCATION = 'wasbs://c@a.blob.core.windows.net');
-CREATE EXTERNAL FILE FORMAT ff WITH (FORMAT_TYPE = PARQUET);
+CREATE EXTERNAL FILE FORMAT ff WITH (FORMAT_TYPE = PARQUET); -- platform: windows
 BACKUP DATABASE d TO DISK = 'x.bak' WITH COMPRESSION, ENCRYPTION (ALGORITHM = AES_256, SERVER CERTIFICATE = c);
 EXEC sp_configure 'backup compression default', 1;
 SELECT 'S3 Access Key' AS s;

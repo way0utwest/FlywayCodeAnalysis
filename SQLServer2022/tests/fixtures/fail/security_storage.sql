@@ -17,7 +17,7 @@ BACKUP MASTER KEY TO URL = 'https://a.blob.core.windows.net/c/mk' ENCRYPTION BY 
 BACKUP DATABASE d TO URL = 's3://host:9000/bucket/d.bak';
 CREATE CREDENTIAL [s3://host:9000/bucket] WITH IDENTITY = 'S3 Access Key', SECRET = 'id:key';
 CREATE EXTERNAL DATA SOURCE x WITH (LOCATION = 'abs://a.blob.core.windows.net/c');
-CREATE EXTERNAL FILE FORMAT ff WITH (FORMAT_TYPE = DELTA);
+CREATE EXTERNAL FILE FORMAT ff WITH (FORMAT_TYPE = DELTA); -- platform: windows
 BACKUP DATABASE d TO DISK = 'x.bak' WITH COMPRESSION (ALGORITHM = MS_XPRESS);
 ALTER SERVER CONFIGURATION SET HARDWARE_OFFLOAD = ON;
 EXEC sp_configure 'backup compression algorithm', 2;
