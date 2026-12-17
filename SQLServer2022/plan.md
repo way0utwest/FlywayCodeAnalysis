@@ -4,17 +4,17 @@
 
 Flag T-SQL that is new in SQL Server 2022 (16.x), so code that would not deploy to a SQL Server 2019 (15.x) or earlier server is caught as a policy violation. Source: https://learn.microsoft.com/en-us/sql/sql-server/what-s-new-in-sql-server-2022?view=sql-server-ver16 plus the per-statement and per-function pages linked from it.
 
-This is a sibling of `SQLServer2025/` and uses the same design (see `SQLServer2025/plan.md` for the reasoning): text matching on the file with comments, strings and quoted identifiers blanked, so rules still fire after a statement the tsql dialect cannot parse. SS22 flags only 2022-new things. To target 2019 completely, run both packs: `rules = SS22,SS25` (checked to load together). To target 2022, run `SS25` only.
+This is a sibling of `SQLServer2025/` and uses the same design (see `SQLServer2025/plan.md` for the reasoning): text matching on the file with comments, strings and quoted identifiers blanked, so rules still fire after a statement the tsql dialect cannot parse. SS22 flags only 2022-new things. To target 2019 completely, run both packs: `rules = ss22,ss25` (checked to load together; use lower-case group names, matching is case-sensitive on Linux). To target 2022, run `ss25` only. For Flyway, both packs are bundled in `FlywayRules/` (see its README).
 
 ## Layout
 
 - `pyproject.toml`: pip-installable plugin (`pip install -e SQLServer2022`).
-- `.sqlfluff`: dialect `tsql`, `rules = SS22`.
+- `.sqlfluff`: dialect `tsql`, `rules = ss22`.
 - `sqlfluff_sqlserver2022/helpers.py`: copy of the 2025 mixins, plus `KEEP_QUOTED` (match inside `[brackets]`, needed for `[##MS_...##]` role names). The function matcher also now ignores `[dbo].[Fn](` (see Fixes).
 - `sqlfluff_sqlserver2022/rules.py`: all rules via `_make()`.
 - `tests/run_tests.py` and `tests/fixtures/{pass,fail}/`: first line `-- expect: SS22_101:2, ...` or `-- expect: none`. Each fail fixture has an unparsable statement (`CREATE JSON INDEX`) in the middle to prove later rules still fire.
 
-Naming: SQLFluff requires `Rule_<LettersOnly>_<4 chars>`, so classes are `Rule_SSTWO_0101` and the reported code is `SSTWO_0101`. `SS22_101` is an alias and `ss22` is the group.
+Naming: SQLFluff requires `Rule_<LettersOnly>_<4 chars>`, so classes are `Rule_SSTWO_0101`, and `rules.py` overrides each class's `code` so the **reported code is `SS2022_101`**. `SS22_101` is kept as an alias and `ss22` is the group. The catalogue below uses the short `SS22_nnn` names; the reported code is the same number with `SS2022_`.
 
 ## Catalogue (all built and tested)
 

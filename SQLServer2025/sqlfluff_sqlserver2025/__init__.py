@@ -5,7 +5,7 @@ from sqlfluff.core.plugin import hookimpl
 @hookimpl
 def get_rules():
     # Import here, not at module level, so SQLFluff loads plugins cleanly.
-    from sqlfluff_sqlserver2025.rules import RULES
+    from .rules import RULES
 
     return RULES
 

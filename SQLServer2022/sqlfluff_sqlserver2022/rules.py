@@ -9,7 +9,7 @@ import re
 
 from sqlfluff.core.rules import BaseRule
 
-from sqlfluff_sqlserver2022.helpers import (
+from .helpers import (
     NewFunctionMixin,
     RawPatternMixin,
     top_level_commas,
@@ -205,3 +205,10 @@ RULES = [
                       r"|\bsp_configure\s+N?'(?:backup\s+compression\s+algorithm|hardware\s+offload\s+\w+)'|\bdm_server_accelerator_status\b"),
           WHAT="Backup compression algorithm / hardware offload"),
 ]
+
+
+# SQLFluff builds the rule code from the class name, and the plugin part of the name
+# cannot contain digits. Override the reported code so violations read SS2022_nnn.
+# (The SS22_nnn aliases still work.)
+for _rule in RULES:
+    _rule.code = "SS2022_" + _rule.code.split("_")[1].lstrip("0")

@@ -9,7 +9,7 @@ import sys
 from sqlfluff.core import FluffConfig, Linter
 
 root = pathlib.Path(__file__).parent / "fixtures"
-cfg = FluffConfig(overrides={"dialect": "tsql", "rules": "SS22"})
+cfg = FluffConfig(overrides={"dialect": "tsql", "rules": "ss22"})
 linter = Linter(config=cfg)
 failed = 0
 for path in sorted(root.glob("*/*.sql")):
@@ -19,8 +19,8 @@ for path in sorted(root.glob("*/*.sql")):
     got = []
     for v in linter.lint_string(text).get_violations():
         code = v.rule_code()
-        if code.startswith("SSTWO_"):
-            got.append(f"SS22_{int(code[-4:])}:{v.line_no}")
+        if code.startswith("SS2022_"):
+            got.append(f"{code}:{v.line_no}")
     ok = sorted(got) == sorted(expected) and (path.parent.name == "fail") == bool(expected)
     print(("PASS " if ok else "FAIL ") + str(path.relative_to(root)))
     if not ok:
